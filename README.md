@@ -24,7 +24,7 @@ Options are written after the id. Separate them with spaces or with the pipe sym
 
 | Option | Values | Description |
 |---|---|---|
-| `type` | `thumbnail`, `detail`, `original` | Image size. `thumb`, `orig`, `img` and `image` are accepted too (`image` and `img` mean the detail size, which is what the JoomBu button inserts). Default: `detail`. |
+| `type` | `thumbnail`, `detail`, `original` or your own image type | Image size. `thumb`, `orig`, `img` and `image` are accepted too (`image` and `img` mean the detail size, which is what the JoomBu button inserts). Default: `detail`. |
 | `align` | `left`, `right`, `center` | Alignment of the image. |
 | `float` | `0`, `1` | With `1` (default) the text flows around the image (only with `left` and `right`). |
 | `linked` | `0`, `1` | With `1` (default) the image links to the JoomGallery image page. `nolink` does the same as `linked=0`. |
@@ -53,7 +53,7 @@ Subcategories are **not** included by default: only the images that are directly
 |---|---|
 | `limit` | Maximum number of images to show (Y). Without `limit` the number of the JoomGallery setting "number of images" is shown (all images when pagination is on). |
 | `columns` | Number of columns. |
-| `type` | Size of the images in the grid: `thumbnail`, `detail` or `original` (also `thumb`, `orig`, `image`). Default: the JoomGallery setting of the category. |
+| `type` | Image type of the images in the grid: `thumbnail`, `detail`, `original` (also `thumb`, `orig`, `image`) or one of your own image types from JoomGallery, by name or alias. Default: the JoomGallery setting of the category. |
 
 The selection is made first (`subcats`, `sort` and `dir`, `top`, `shuffle`); `limit` and `columns` only affect the display afterwards.
 

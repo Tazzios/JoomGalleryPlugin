@@ -1,6 +1,7 @@
 Unreleased  
 New: German translation (de-DE)  
-New: Category tag option type (thumbnail, detail, original)  
+New: Category tag option type (thumbnail, detail, original or an own image type of JoomGallery)  
+Changed: Own image types of JoomGallery also work in the image tag; an unknown type gives detail  
 New: Image tag options width and height  
 Fixed: Image titles are escaped in the alt text  
 New: Several categories in one tag, {joomgallerycat:3,5,7}  

@@ -279,6 +279,32 @@ final class TagsTest extends TestCase
         $this->assertSame(26, Factory::$application->input->get('id'));
     }
 
+    public function testNormalizeTypeKnowsCustomTypes(): void
+    {
+        $custom = ['banner' => 'banner', 'ban' => 'banner'];
+        $this->assertSame('banner', JoomGalleryPlugin::normalizeType('Banner', 'detail', $custom));
+        $this->assertSame('banner', JoomGalleryPlugin::normalizeType('ban', 'detail', $custom));
+        $this->assertSame('thumbnail', JoomGalleryPlugin::normalizeType('thumb', 'detail', $custom));
+        $this->assertSame('detail', JoomGalleryPlugin::normalizeType('banner', 'detail'), 'unknown without the custom list');
+    }
+
+    public function testCustomImageTypeInImageTag(): void
+    {
+        $plugin = new class (['params' => []]) extends JoomGalleryPlugin {
+            protected function imageTypes(): array
+            {
+                return ['banner' => 'banner', 'ban' => 'banner'];
+            }
+        };
+        $plugin->setApplication(Factory::$application);
+
+        $article = (object) ['text' => '{joomgallery:1 type=ban} {joomgallery:2 type=rubbish}'];
+        $plugin->replaceJGtags(new Event('onContentPrepare', ['com_content.article', $article, null, 0]));
+
+        $this->assertStringContainsString('/img/1/banner.jpg', $article->text);
+        $this->assertStringContainsString('/img/2/detail.jpg', $article->text, 'an unknown type gives detail');
+    }
+
     public function testParseIds(): void
     {
         $this->assertSame([3], JoomGalleryPlugin::parseIds('3'));

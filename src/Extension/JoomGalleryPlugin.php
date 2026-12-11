@@ -203,9 +203,8 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                         $floatfig = ($opts['float'] ?? '1') !== '0';
                         $align = $opts['align'] ?? '';
                         // JoomBu writes type=image for the detail size
-                        $typeMap = ['image' => 'detail', 'img' => 'detail', 'orig' => 'original', 'thumb' => 'thumbnail'];
 
-                        if (isset($opts['type'])) $type = $typeMap[$opts['type']] ?? $opts['type'];
+                        if (isset($opts['type'])) $type = self::normalizeType($opts['type'], $type, $this->imageTypes());
 
                         if ($floatfig) {
                             if ($align=='left') $figclass = 'jg-image float-start';
@@ -242,15 +241,52 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
     }
 
     /**
-     * Image type from a tag option: thumbnail, detail or original (also thumb, orig, image, img).
+     * Image type from a tag option. Accepts thumbnail, detail and original (also thumb, orig, image, img)
+     * and the types in $custom ([lower case name or alias => type name], the types made in JoomGallery).
      * Anything else gives the default.
      */
-    public static function normalizeType(string $type, string $default): string
+    public static function normalizeType(string $type, string $default, array $custom = []): string
     {
         $map = ['thumbnail' => 'thumbnail', 'thumb' => 'thumbnail', 'detail' => 'detail', 'image' => 'detail',
           'img' => 'detail', 'original' => 'original', 'orig' => 'original'];
 
-        return $map[strtolower($type)] ?? $default;
+        return ($map + $custom)[strtolower($type)] ?? $default;
+    }
+
+    /**
+     * All image types of JoomGallery, including the ones an administrator made:
+     * [lower case type name or alias => type name]. Without database access only the built in ones are known.
+     */
+    protected function imageTypes(): array
+    {
+        static $types = null;
+
+        if ($types !== null) {
+            return $types;
+        }
+
+        $types = [];
+
+        try {
+            $db = Factory::getContainer()->get('DatabaseDriver');
+            $query = (method_exists($db, 'createQuery') ? $db->createQuery() : $db->getQuery(true))
+                ->select($db->quoteName(['typename', 'type_alias']))
+                ->from($db->quoteName('#__joomgallery_img_types'));
+            $db->setQuery($query);
+
+            foreach ($db->loadObjectList() as $row) {
+                $types[strtolower((string) $row->typename)] = (string) $row->typename;
+
+                if (!empty($row->type_alias)) {
+                    $types[strtolower((string) $row->type_alias)] = (string) $row->typename;
+                }
+            }
+        }
+        catch (\Throwable $e) {
+            // keep the built in types
+        }
+
+        return $types;
     }
 
     /**
@@ -387,7 +423,7 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
 
                 if (isset($opts['columns'])) $num_columns = (int) $opts['columns'];
 
-                if (isset($opts['type'])) $image_type = self::normalizeType($opts['type'], $image_type);
+                if (isset($opts['type'])) $image_type = self::normalizeType($opts['type'], $image_type, $this->imageTypes());
 
                 if (!\is_null($catitem = $catModel->item))
                 {
