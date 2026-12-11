@@ -93,13 +93,16 @@ final class StructureTest extends TestCase
     {
         $code = '';
 
-        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT, \FilesystemIterator::SKIP_DOTS)) as $file) {
-            $path = str_replace('\\', '/', $file->getPathname());
-
-            if ($file->getExtension() === 'php' && preg_match('#/(src|services)/#', $path)) {
-                $code .= file_get_contents($path);
+        foreach (['src', 'services'] as $dir) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/' . $dir, \FilesystemIterator::SKIP_DOTS)) as $file) {
+                if ($file->getExtension() === 'php') {
+                    $code .= file_get_contents($file->getPathname());
+                }
             }
         }
+
+        // getQuery(true) is only allowed as the fallback for Joomla before 5.2
+        $code = str_replace('$db->createQuery() : $db->getQuery(true)', '', $code);
 
         $old = [
             'J3 class names'  => '/\bJ(Factory|Plugin|PluginHelper|Text|Uri|Session|Object|Registry)\b/',

@@ -241,12 +241,71 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
         }
     }
 
+    /**
+     * Turns '3', '3,5' or '3, 5, 3' into [3, 5].
+     */
+    public static function parseIds(string $raw): array
+    {
+        $ids = array_map('intval', preg_split('/\s*,\s*/', trim($raw), -1, PREG_SPLIT_NO_EMPTY));
+
+        return array_values(array_unique(array_filter($ids)));
+    }
+
+    /**
+     * Ids of all categories below the given ones (any depth).
+     */
+    protected function descendantIds(array $ids): array
+    {
+        $db    = Factory::getContainer()->get('DatabaseDriver');
+        // createQuery() exists from Joomla 5.2, the old way is the fallback for older versions
+        $query = (method_exists($db, 'createQuery') ? $db->createQuery() : $db->getQuery(true))
+            ->select('DISTINCT c.id')
+            ->from($db->quoteName('#__joomgallery_categories', 'c'))
+            ->join('INNER', $db->quoteName('#__joomgallery_categories', 'p') . ' ON c.lft > p.lft AND c.rgt < p.rgt')
+            ->whereIn($db->quoteName('p.id'), $ids)
+            ->where($db->quoteName('c.published') . ' = 1');
+        $db->setQuery($query);
+
+        return array_map('intval', $db->loadColumn());
+    }
+
+    /**
+     * Loads all images of the categories (not only the first page), with the same filters
+     * as JoomGallery uses for the category view. Sorting, top and limit are done afterwards.
+     */
+    protected function fetchImages($catModel, array $catids, array $opts, $configs): array
+    {
+        if (($opts['subcats'] ?? '0') !== '0') {
+            $catids = array_values(array_unique(array_merge($catids, $this->descendantIds($catids))));
+        }
+
+        $app  = Factory::getApplication();
+        $user = $app->getIdentity();
+        $list = $catModel->component->getMVCFactory()->createModel('images', 'site', ['context' => 'com_joomgallery.category.images']);
+        $list->setSearchProvider('sql');
+        $list->getState();
+
+        $fields = ['id', 'alias', 'catid', 'title', 'description', 'filename', 'filesystem', 'author', 'date', 'hits',
+          'votes', 'votesum', 'ordering', 'created_time', 'downloads'];
+        $list->setState('list.select', array_map(static fn ($f) => 'a.' . $f, $fields));
+        $list->setState('filter.category', $catids);
+        $list->setState('filter.access', $user->getAuthorisedViewLevels());
+        $list->setState('filter.published', 1);
+        $list->setState('filter.showunapproved', 0);
+        $list->setState('list.limit', '0');
+        $list->setState('list.start', 0);
+        $list->setState('list.ordering', '');
+        $list->setState('list.fullordering', $configs->get('jg_category_view_ord_images', 'a.date ASC', 'STRING'));
+
+        return (array) $list->getItems();
+    }
+
     public function renderCat(&$text, $accept_legacy_tags)
     {
-        $regex_cat  = '/{joomgallerycat:([0-9]+)([^}]*)}/';
+        $regex_cat  = '/{joomgallerycat:([0-9]+(?:\s*,\s*[0-9]+)*)([^}]*)}/';
 
         if ($accept_legacy_tags) {
-            $regex_cat  = '/{(?:joomgallerycat|joomplucat):([0-9]+)([^}]*)}/';
+            $regex_cat  = '/{(?:joomgallerycat|joomplucat):([0-9]+(?:\s*,\s*[0-9]+)*)([^}]*)}/';
         }
 
         if(preg_match_all($regex_cat, $text, $matches, PREG_SET_ORDER))
@@ -258,7 +317,8 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
 
                 $catModel = $joomgallery->createModel('Category', 'site');
 
-                $catid = (int)$match[1];
+                $catids = self::parseIds($match[1]);
+                $catid  = $catids[0];
                 $catModel->getItem($catid);
                 $catModel->component->createConfig('com_joomgallery.category', $catid, true);
                 $configs = $catModel->component->getConfig();
@@ -319,8 +379,13 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
 
                     $cache_id = $app->input->getInt('id', null);
                     $app->input->set('id', $catid);
-                    $catimages = $catModel->getImages();
+                    $catimages = $this->fetchImages($catModel, $catids, $opts, $configs);
                     $app->input->set('id', $cache_id);
+
+                    // Without limit the number of images of the JoomGallery settings is shown (all with pagination)
+                    if (!isset($opts['limit']) && !$use_pagination) {
+                        $opts['limit'] = (string) $configs->get('jg_category_view_numb_images', 12, 'INT');
+                    }
 
                     $catimages = self::selectImages($catimages, $opts);
                     $numb_images = \count($catimages);

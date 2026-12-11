@@ -225,6 +225,14 @@ final class TagsTest extends TestCase
         }
     }
 
+    public function testParseIds(): void
+    {
+        $this->assertSame([3], JoomGalleryPlugin::parseIds('3'));
+        $this->assertSame([3, 5, 7], JoomGalleryPlugin::parseIds('3,5,7'));
+        $this->assertSame([3, 5], JoomGalleryPlugin::parseIds(' 3 , 5 , 3 '));
+        $this->assertSame([], JoomGalleryPlugin::parseIds(''));
+    }
+
     public function testRandomKeepsAllImages(): void
     {
         $ids = self::ids(JoomGalleryPlugin::sortImages(self::images(), 'random'));

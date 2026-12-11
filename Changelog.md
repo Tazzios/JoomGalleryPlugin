@@ -1,4 +1,7 @@
 Unreleased  
+New: Several categories in one tag, {joomgallerycat:3,5,7}  
+New: Option subcats=1 includes the images of all subcategories  
+Fixed: sort, top and limit now work on all images of the category, not only on the first page that JoomGallery loads  
 New: Category tag options sort (ordering, title, date, created, id, hits, downloads, random) and dir (asc, desc)  
 New: Category tag options top (first X of the sorted list) and shuffle, limit shows Y of them  
 

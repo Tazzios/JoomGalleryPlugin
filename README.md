@@ -32,12 +32,17 @@ Options are written after the id. Separate them with spaces or with the pipe sym
 
 ### Category options
 
+Give one or more category ids, separated by commas: `{joomgallerycat:3}` or `{joomgallerycat:3,5,7}`. With several categories the images are shown together in one gallery, so `sort`, `top` and `limit` work across all of them. The settings (columns, layout, lightbox) come from the first category.
+
+Subcategories are **not** included by default: only the images that are directly in the given category are shown. Add `subcats=1` to include the images of all subcategories, at any depth.
+
 | Option | Description |
 |---|---|
 | `columns` | Number of columns. |
+| `subcats` | `1` also shows the images of all subcategories. |
 | `top` | Only use the first X images of the sorted list. |
 | `shuffle` | `1` shuffles the images that are left after `top`. |
-| `limit` | Number of images to show (Y). Applied last. |
+| `limit` | Number of images to show (Y). Applied last. Without `limit` the number of the JoomGallery setting "number of images" is shown (all images when pagination is on). |
 | `sort` | Order of the images: `ordering` (order in JoomGallery), `title` (natural, so img2 comes before img10), `date` (image date), `created`, `id`, `hits`, `downloads` or `random`. Without `sort` the order of JoomGallery is kept. |
 | `dir` | `asc` (default) or `desc`. Use with `sort`. |
 
