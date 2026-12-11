@@ -20,6 +20,18 @@
         <language tag="en-GB">language/en-GB/plg_content_joomgallery.sys.ini</language>
         <language tag="nl-NL">language/nl-NL/plg_content_joomgallery.ini</language>
         <language tag="nl-NL">language/nl-NL/plg_content_joomgallery.sys.ini</language>
+        <language tag="de-DE">language/de-DE/plg_content_joomgallery.ini</language>
+        <language tag="de-DE">language/de-DE/plg_content_joomgallery.sys.ini</language>
+        <language tag="fr-FR">language/fr-FR/plg_content_joomgallery.ini</language>
+        <language tag="fr-FR">language/fr-FR/plg_content_joomgallery.sys.ini</language>
+        <language tag="it-IT">language/it-IT/plg_content_joomgallery.ini</language>
+        <language tag="it-IT">language/it-IT/plg_content_joomgallery.sys.ini</language>
+        <language tag="pl-PL">language/pl-PL/plg_content_joomgallery.ini</language>
+        <language tag="pl-PL">language/pl-PL/plg_content_joomgallery.sys.ini</language>
+        <language tag="sv-SE">language/sv-SE/plg_content_joomgallery.ini</language>
+        <language tag="sv-SE">language/sv-SE/plg_content_joomgallery.sys.ini</language>
+        <language tag="fa-IR">language/fa-IR/plg_content_joomgallery.ini</language>
+        <language tag="fa-IR">language/fa-IR/plg_content_joomgallery.sys.ini</language>
     </languages>
     <changelogurl>https://raw.githubusercontent.com/Tazzios/JoomGalleryPlugin/main/changelog.xml</changelogurl>
     <updateservers>

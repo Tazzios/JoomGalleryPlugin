@@ -131,8 +131,29 @@ namespace Joomla\CMS {
         }
     }
 
+    class TestInput
+    {
+        public array $data = [];
+
+        public function get($name, $default = null)
+        {
+            return $this->data[$name] ?? $default;
+        }
+
+        public function getInt($name, $default = 0)
+        {
+            return (int) ($this->data[$name] ?? $default);
+        }
+
+        public function set($name, $value)
+        {
+            $this->data[$name] = $value;
+        }
+    }
+
     class TestApplication
     {
+        public TestInput $input;
         public string $client = 'site';
         public array $messages = [];
         public TestDocument $document;
@@ -140,6 +161,7 @@ namespace Joomla\CMS {
 
         public function __construct()
         {
+            $this->input    = new TestInput();
             $this->document = new TestDocument();
             $this->language = new Language\TestLanguage();
         }
@@ -180,8 +202,13 @@ namespace Joomgallery\Component\Joomgallery\Administrator\Helper {
     /** Knows the images 1 (title "First"), 2 ("Second") and, as a missing one, anything else. */
     class JoomHelper
     {
+        /** The request id as the plugin shows it to JoomGallery while rendering. */
+        public static $seenRequestId = 'not called';
+
         public static function getRecord($type, $id)
         {
+            static::$seenRequestId = \Joomla\CMS\Factory::getApplication()->input->get('id');
+
             return match ((int) $id) {
                 1 => (object) ['id' => 1, 'title' => 'First'],
                 2 => (object) ['id' => 2, 'title' => 'Second'],

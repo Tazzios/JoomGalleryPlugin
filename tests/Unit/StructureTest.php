@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 final class StructureTest extends TestCase
 {
     private const ROOT = __DIR__ . '/../..';
+    private const LANGUAGES = ['en-GB', 'nl-NL', 'de-DE', 'fr-FR', 'it-IT', 'pl-PL', 'sv-SE', 'fa-IR'];
     private const NAMESPACE = 'Joomgallery\Plugin\Content\Joomgallery';
 
     private function manifest(): \SimpleXMLElement
@@ -50,18 +51,18 @@ final class StructureTest extends TestCase
         $this->assertSame('PLG_CONTENT_JOOMGALLERY', (string) $manifest->name, 'the name is a language key, not a fixed text');
         $this->assertSame('PLG_CONTENT_JOOMGALLERY_DESC', (string) $manifest->description);
 
-        foreach (['en-GB', 'nl-NL'] as $tag) {
+        foreach (['en-GB' => 'Content - ', 'nl-NL' => 'Content - ', 'de-DE' => 'Inhalt - ', 'fr-FR' => 'Contenu - ', 'it-IT' => 'Contenuto - ', 'pl-PL' => 'Zawartość - ', 'sv-SE' => 'Innehåll - ', 'fa-IR' => 'محتوا - '] as $tag => $prefix) {
             $sys = $this->ini($tag, 'sys.ini');
             $this->assertArrayHasKey('PLG_CONTENT_JOOMGALLERY', $sys);
             $this->assertArrayHasKey('PLG_CONTENT_JOOMGALLERY_DESC', $sys);
-            $this->assertStringStartsWith('Content - ', $sys['PLG_CONTENT_JOOMGALLERY'], 'named like the other content plugins');
+            $this->assertStringStartsWith($prefix, $sys['PLG_CONTENT_JOOMGALLERY'], 'named like the other content plugins');
         }
     }
 
     public function testEveryLanguageFileInTheManifestExists(): void
     {
         $files = array_map('strval', $this->manifest()->xpath('languages/language'));
-        $this->assertCount(4, $files);
+        $this->assertCount(2 * \count(self::LANGUAGES), $files);
 
         foreach ($files as $file) {
             $this->assertFileExists(self::ROOT . '/' . $file);
@@ -85,21 +86,26 @@ final class StructureTest extends TestCase
             $this->assertArrayHasKey($key, $english, $key . ' is missing in en-GB');
         }
 
-        $this->assertSame(array_keys($english), array_keys($this->ini('nl-NL', 'ini')), 'nl-NL has the same keys as en-GB');
-        $this->assertSame(array_keys($this->ini('en-GB', 'sys.ini')), array_keys($this->ini('nl-NL', 'sys.ini')));
+        foreach (array_diff(self::LANGUAGES, ['en-GB']) as $tag) {
+            $this->assertSame(array_keys($english), array_keys($this->ini($tag, 'ini')), $tag . ' has the same keys as en-GB');
+            $this->assertSame(array_keys($this->ini('en-GB', 'sys.ini')), array_keys($this->ini($tag, 'sys.ini')));
+        }
     }
 
     public function testNoOldOrDeprecatedApi(): void
     {
         $code = '';
 
-        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT, \FilesystemIterator::SKIP_DOTS)) as $file) {
-            $path = str_replace('\\', '/', $file->getPathname());
-
-            if ($file->getExtension() === 'php' && preg_match('#/(src|services)/#', $path)) {
-                $code .= file_get_contents($path);
+        foreach (['src', 'services'] as $dir) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/' . $dir, \FilesystemIterator::SKIP_DOTS)) as $file) {
+                if ($file->getExtension() === 'php') {
+                    $code .= file_get_contents($file->getPathname());
+                }
             }
         }
+
+        // getQuery(true) is only allowed as the fallback for Joomla before 5.2
+        $code = str_replace('$db->createQuery() : $db->getQuery(true)', '', $code);
 
         $old = [
             'J3 class names'  => '/\bJ(Factory|Plugin|PluginHelper|Text|Uri|Session|Object|Registry)\b/',

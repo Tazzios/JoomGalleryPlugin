@@ -225,6 +225,94 @@ final class TagsTest extends TestCase
         }
     }
 
+    public static function sizeProvider(): array
+    {
+        return [
+            'none'              => [[], ''],
+            'width in pixels'   => [['width' => '300'], ' style="width:300px"'],
+            'height with unit'  => [['height' => '20em'], ' style="height:20em"'],
+            'percentage'        => [['width' => '50%'], ' style="width:50%"'],
+            'both'              => [['width' => '300', 'height' => '200'], ' style="width:300px;height:200px;object-fit:cover"'],
+            'decimal and caps'  => [['width' => '12.5REM'], ' style="width:12.5rem"'],
+            'rubbish is ignored' => [['width' => 'abc', 'height' => '1;color:red'], ''],
+            'no injection'      => [['width' => '1px" onload="x'], ''],
+        ];
+    }
+
+    #[DataProvider('sizeProvider')]
+    public function testSizeStyle(array $opts, string $expected): void
+    {
+        $this->assertSame($expected, JoomGalleryPlugin::sizeStyle($opts));
+    }
+
+    public function testImageWidthAndHeight(): void
+    {
+        $out = $this->render('{joomgallery:1 type=thumbnail width=300 height=200}');
+        $this->assertStringContainsString('style="width:300px;height:200px;object-fit:cover"', $out);
+        $this->assertStringNotContainsString('style=', $this->render('{joomgallery:1}'));
+    }
+
+    public function testNormalizeType(): void
+    {
+        $this->assertSame('thumbnail', JoomGalleryPlugin::normalizeType('thumb', 'x'));
+        $this->assertSame('detail', JoomGalleryPlugin::normalizeType('IMAGE', 'x'));
+        $this->assertSame('original', JoomGalleryPlugin::normalizeType('orig', 'x'));
+        $this->assertSame('detail', JoomGalleryPlugin::normalizeType('rubbish', 'detail'));
+    }
+
+    public function testRequestIdIsHiddenWhileRenderingAndRestoredAfterwards(): void
+    {
+        // On an article page the request id is the article id, which JoomGallery would take as its own id
+        Factory::$application->input->set('id', 26);
+        $this->render('{joomgallery:1}');
+
+        $this->assertNull(\Joomgallery\Component\Joomgallery\Administrator\Helper\JoomHelper::$seenRequestId);
+        $this->assertSame(26, Factory::$application->input->get('id'));
+    }
+
+    public function testRequestIdIsRestoredAfterAnError(): void
+    {
+        Factory::$application->input->set('id', 26);
+        ComponentHelper::$enabled = false;
+        $this->render('{joomgallery:1}');
+
+        $this->assertSame(26, Factory::$application->input->get('id'));
+    }
+
+    public function testNormalizeTypeKnowsCustomTypes(): void
+    {
+        $custom = ['banner' => 'banner', 'ban' => 'banner'];
+        $this->assertSame('banner', JoomGalleryPlugin::normalizeType('Banner', 'detail', $custom));
+        $this->assertSame('banner', JoomGalleryPlugin::normalizeType('ban', 'detail', $custom));
+        $this->assertSame('thumbnail', JoomGalleryPlugin::normalizeType('thumb', 'detail', $custom));
+        $this->assertSame('detail', JoomGalleryPlugin::normalizeType('banner', 'detail'), 'unknown without the custom list');
+    }
+
+    public function testCustomImageTypeInImageTag(): void
+    {
+        $plugin = new class (['params' => []]) extends JoomGalleryPlugin {
+            protected function imageTypes(): array
+            {
+                return ['banner' => 'banner', 'ban' => 'banner'];
+            }
+        };
+        $plugin->setApplication(Factory::$application);
+
+        $article = (object) ['text' => '{joomgallery:1 type=ban} {joomgallery:2 type=rubbish}'];
+        $plugin->replaceJGtags(new Event('onContentPrepare', ['com_content.article', $article, null, 0]));
+
+        $this->assertStringContainsString('/img/1/banner.jpg', $article->text);
+        $this->assertStringContainsString('/img/2/detail.jpg', $article->text, 'an unknown type gives detail');
+    }
+
+    public function testParseIds(): void
+    {
+        $this->assertSame([3], JoomGalleryPlugin::parseIds('3'));
+        $this->assertSame([3, 5, 7], JoomGalleryPlugin::parseIds('3,5,7'));
+        $this->assertSame([3, 5], JoomGalleryPlugin::parseIds(' 3 , 5 , 3 '));
+        $this->assertSame([], JoomGalleryPlugin::parseIds(''));
+    }
+
     public function testRandomKeepsAllImages(): void
     {
         $ids = self::ids(JoomGalleryPlugin::sortImages(self::images(), 'random'));

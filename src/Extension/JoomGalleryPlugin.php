@@ -203,9 +203,8 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                         $floatfig = ($opts['float'] ?? '1') !== '0';
                         $align = $opts['align'] ?? '';
                         // JoomBu writes type=image for the detail size
-                        $typeMap = ['image' => 'detail', 'img' => 'detail', 'orig' => 'original', 'thumb' => 'thumbnail'];
 
-                        if (isset($opts['type'])) $type = $typeMap[$opts['type']] ?? $opts['type'];
+                        if (isset($opts['type'])) $type = self::normalizeType($opts['type'], $type, $this->imageTypes());
 
                         if ($floatfig) {
                             if ($align=='left') $figclass = 'jg-image float-start';
@@ -224,7 +223,7 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                     $output = "<figure class=\"figure $figclass\">\n";
 
                     if ($linked) $output .= '<a href="'.JoomHelper::getViewRoute('image', $match[1]).'">';
-                    $output .= '<img src="'.$imageurl.'" class="figure-img img-fluid rounded" alt="'.$image->title.'">'."\n";
+                    $output .= '<img src="'.$imageurl.'" class="figure-img img-fluid rounded"'.self::sizeStyle($opts).' alt="'.htmlspecialchars((string) $image->title, ENT_QUOTES).'">'."\n";
 
                     if ($linked) $output .= '</a>';
 
@@ -241,12 +240,141 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
         }
     }
 
+    /**
+     * Image type from a tag option. Accepts thumbnail, detail and original (also thumb, orig, image, img)
+     * and the types in $custom ([lower case name or alias => type name], the types made in JoomGallery).
+     * Anything else gives the default.
+     */
+    public static function normalizeType(string $type, string $default, array $custom = []): string
+    {
+        $map = ['thumbnail' => 'thumbnail', 'thumb' => 'thumbnail', 'detail' => 'detail', 'image' => 'detail',
+          'img' => 'detail', 'original' => 'original', 'orig' => 'original'];
+
+        return ($map + $custom)[strtolower($type)] ?? $default;
+    }
+
+    /**
+     * All image types of JoomGallery, including the ones an administrator made:
+     * [lower case type name or alias => type name]. Without database access only the built in ones are known.
+     */
+    protected function imageTypes(): array
+    {
+        static $types = null;
+
+        if ($types !== null) {
+            return $types;
+        }
+
+        $types = [];
+
+        try {
+            $db = Factory::getContainer()->get('DatabaseDriver');
+            $query = (method_exists($db, 'createQuery') ? $db->createQuery() : $db->getQuery(true))
+                ->select($db->quoteName(['typename', 'type_alias']))
+                ->from($db->quoteName('#__joomgallery_img_types'));
+            $db->setQuery($query);
+
+            foreach ($db->loadObjectList() as $row) {
+                $types[strtolower((string) $row->typename)] = (string) $row->typename;
+
+                if (!empty($row->type_alias)) {
+                    $types[strtolower((string) $row->type_alias)] = (string) $row->typename;
+                }
+            }
+        }
+        catch (\Throwable $e) {
+            // keep the built in types
+        }
+
+        return $types;
+    }
+
+    /**
+     * Size of an image from the width and height options, as a style attribute.
+     * A plain number is pixels; px, %, em, rem, vw and vh are accepted too. Anything else is ignored.
+     */
+    public static function sizeStyle(array $opts): string
+    {
+        $css = [];
+
+        foreach (['width', 'height'] as $key) {
+            if (isset($opts[$key]) && preg_match('/^(\d+(?:\.\d+)?)(px|%|em|rem|vw|vh)?$/i', $opts[$key], $m)) {
+                $css[] = $key . ':' . $m[1] . (strtolower($m[2] ?? '') ?: 'px');
+            }
+        }
+
+        if (\count($css) === 2) {
+            $css[] = 'object-fit:cover';
+        }
+
+        return $css ? ' style="' . implode(';', $css) . '"' : '';
+    }
+
+    /**
+     * Turns '3', '3,5' or '3, 5, 3' into [3, 5].
+     */
+    public static function parseIds(string $raw): array
+    {
+        $ids = array_map('intval', preg_split('/\s*,\s*/', trim($raw), -1, PREG_SPLIT_NO_EMPTY));
+
+        return array_values(array_unique(array_filter($ids)));
+    }
+
+    /**
+     * Ids of all categories below the given ones (any depth).
+     */
+    protected function descendantIds(array $ids): array
+    {
+        $db    = Factory::getContainer()->get('DatabaseDriver');
+        // createQuery() exists from Joomla 5.2, the old way is the fallback for older versions
+        $query = (method_exists($db, 'createQuery') ? $db->createQuery() : $db->getQuery(true))
+            ->select('DISTINCT c.id')
+            ->from($db->quoteName('#__joomgallery_categories', 'c'))
+            ->join('INNER', $db->quoteName('#__joomgallery_categories', 'p') . ' ON c.lft > p.lft AND c.rgt < p.rgt')
+            ->whereIn($db->quoteName('p.id'), $ids)
+            ->where($db->quoteName('c.published') . ' = 1');
+        $db->setQuery($query);
+
+        return array_map('intval', $db->loadColumn());
+    }
+
+    /**
+     * Loads all images of the categories (not only the first page), with the same filters
+     * as JoomGallery uses for the category view. Sorting, top and limit are done afterwards.
+     */
+    protected function fetchImages($catModel, array $catids, array $opts, $configs): array
+    {
+        if (($opts['subcats'] ?? '0') !== '0') {
+            $catids = array_values(array_unique(array_merge($catids, $this->descendantIds($catids))));
+        }
+
+        $app  = Factory::getApplication();
+        $user = $app->getIdentity();
+        $list = $catModel->component->getMVCFactory()->createModel('images', 'site', ['context' => 'com_joomgallery.category.images']);
+        $list->setSearchProvider('sql');
+        $list->getState();
+
+        $fields = ['id', 'alias', 'catid', 'title', 'description', 'filename', 'filesystem', 'author', 'date', 'hits',
+          'votes', 'votesum', 'ordering', 'created_time', 'downloads'];
+        $list->setState('list.select', array_map(static fn ($f) => 'a.' . $f, $fields));
+        $list->setState('filter.category', $catids);
+        $list->setState('filter.access', $user->getAuthorisedViewLevels());
+        $list->setState('filter.published', 1);
+        $list->setState('filter.showunapproved', 0);
+        $list->setState('list.limit', '0');
+        $list->setState('list.start', 0);
+        $list->setState('list.ordering', '');
+        $list->setState('list.fullordering', $configs->get('jg_category_view_ord_images', 'a.date ASC', 'STRING'));
+
+        return (array) $list->getItems();
+    }
+
     public function renderCat(&$text, $accept_legacy_tags)
     {
-        $regex_cat  = '/{joomgallerycat:([0-9]+)([^}]*)}/';
+        $regex_cat  = '/{joomgallerycat:([0-9]+(?:\s*,\s*[0-9]+)*)([^}]*)}/';
 
         if ($accept_legacy_tags) {
-            $regex_cat  = '/{(?:joomgallerycat|joomplucat):([0-9]+)([^}]*)}/';
+            $regex_cat  = '/{(?:joomgallerycat|joomplucat):([0-9]+(?:\s*,\s*[0-9]+)*)([^}]*)}/';
         }
 
         if(preg_match_all($regex_cat, $text, $matches, PREG_SET_ORDER))
@@ -256,11 +384,16 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                 $app = \Joomla\CMS\Factory::getApplication();
                 $joomgallery = $app->bootComponent('com_joomgallery')->getMVCFactory();
 
-                $catModel = $joomgallery->createModel('Category', 'site');
+                $catids = self::parseIds($match[1]);
+                $catid  = $catids[0];
 
-                $catid = (int)$match[1];
+                // The category model reads the request id (here: the article id), so point it to the category.
+                $oldId = $app->input->getInt('id');
+                $app->input->set('id', $catid);
+                $catModel = $joomgallery->createModel('Category', 'site');
                 $catModel->getItem($catid);
                 $catModel->component->createConfig('com_joomgallery.category', $catid, true);
+                $app->input->set('id', $oldId);
                 $configs = $catModel->component->getConfig();
                 // Subcategory params
                 $subcategory_class          = $configs->get('jg_category_view_subcategory_class', 'masonry', 'STRING');
@@ -289,6 +422,8 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                 $opts = self::parseOptions($match[2]);
 
                 if (isset($opts['columns'])) $num_columns = (int) $opts['columns'];
+
+                if (isset($opts['type'])) $image_type = self::normalizeType($opts['type'], $image_type, $this->imageTypes());
 
                 if (!\is_null($catitem = $catModel->item))
                 {
@@ -319,8 +454,13 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
 
                     $cache_id = $app->input->getInt('id', null);
                     $app->input->set('id', $catid);
-                    $catimages = $catModel->getImages();
+                    $catimages = $this->fetchImages($catModel, $catids, $opts, $configs);
                     $app->input->set('id', $cache_id);
+
+                    // Without limit the number of images of the JoomGallery settings is shown (all with pagination)
+                    if (!isset($opts['limit']) && !$use_pagination) {
+                        $opts['limit'] = (string) $configs->get('jg_category_view_numb_images', 12, 'INT');
+                    }
 
                     $catimages = self::selectImages($catimages, $opts);
                     $numb_images = \count($catimages);
@@ -343,7 +483,6 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                     $this->wa->useScript('com_joomgallery.joomgrid');
                     $this->wa->addInlineScript($iniJS, ['position' => 'after'], [], ['com_joomgallery.joomgrid']);
 
-                    $children = $catModel->getChildren($catid);
                     $imgsData = ['id' => '1-'.(int) $catitem->id, 'layout' => $category_class, 'items' => $catimages, 'num_columns' => (int) $num_columns,
                       'caption_align' => $caption_align, 'image_class' => $image_class, 'image_type' => $image_type, 'lightbox_type' => $lightbox_image, 'image_link' => $image_link,
                       'image_title' => (bool) $show_title, 'title_link' => $title_link, 'image_desc' => (bool) $show_description, 'image_date' => (bool) $show_imgdate,
@@ -409,10 +548,19 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
         $legacy_tags = 0;
 
         if ($this->params->get('accept_legacy_tags')) $legacy_tags = 1;
-        $this->renderImages($article->text, $legacy_tags);
-        $this->renderCat($article->text, $legacy_tags);
-        $this->renderTitles($article->text, $legacy_tags);
-        $this->renderLinks($article->text, $legacy_tags);
+        // JoomGallery models read the request id (here: the article id) as their own id, so hide it while rendering.
+        $oldId = $app->input->get('id');
+        $app->input->set('id', null);
+
+        try {
+            $this->renderImages($article->text, $legacy_tags);
+            $this->renderCat($article->text, $legacy_tags);
+            $this->renderTitles($article->text, $legacy_tags);
+            $this->renderLinks($article->text, $legacy_tags);
+        }
+        finally {
+            $app->input->set('id', $oldId);
+        }
     }
 }
 ?>
