@@ -252,6 +252,14 @@ final class TagsTest extends TestCase
         $this->assertStringNotContainsString('style=', $this->render('{joomgallery:1}'));
     }
 
+    public function testNormalizeType(): void
+    {
+        $this->assertSame('thumbnail', JoomGalleryPlugin::normalizeType('thumb', 'x'));
+        $this->assertSame('detail', JoomGalleryPlugin::normalizeType('IMAGE', 'x'));
+        $this->assertSame('original', JoomGalleryPlugin::normalizeType('orig', 'x'));
+        $this->assertSame('detail', JoomGalleryPlugin::normalizeType('rubbish', 'detail'));
+    }
+
     public function testParseIds(): void
     {
         $this->assertSame([3], JoomGalleryPlugin::parseIds('3'));

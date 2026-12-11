@@ -53,6 +53,7 @@ Subcategories are **not** included by default: only the images that are directly
 |---|---|
 | `limit` | Maximum number of images to show (Y). Without `limit` the number of the JoomGallery setting "number of images" is shown (all images when pagination is on). |
 | `columns` | Number of columns. |
+| `type` | Size of the images in the grid: `thumbnail`, `detail` or `original` (also `thumb`, `orig`, `image`). Default: the JoomGallery setting of the category. |
 
 The selection is made first (`subcats`, `sort` and `dir`, `top`, `shuffle`); `limit` and `columns` only affect the display afterwards.
 

@@ -1,4 +1,5 @@
 Unreleased  
+New: Category tag option type (thumbnail, detail, original)  
 New: Image tag options width and height  
 Fixed: Image titles are escaped in the alt text  
 New: Several categories in one tag, {joomgallerycat:3,5,7}  

@@ -242,6 +242,18 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
     }
 
     /**
+     * Image type from a tag option: thumbnail, detail or original (also thumb, orig, image, img).
+     * Anything else gives the default.
+     */
+    public static function normalizeType(string $type, string $default): string
+    {
+        $map = ['thumbnail' => 'thumbnail', 'thumb' => 'thumbnail', 'detail' => 'detail', 'image' => 'detail',
+          'img' => 'detail', 'original' => 'original', 'orig' => 'original'];
+
+        return $map[strtolower($type)] ?? $default;
+    }
+
+    /**
      * Size of an image from the width and height options, as a style attribute.
      * A plain number is pixels; px, %, em, rem, vw and vh are accepted too. Anything else is ignored.
      */
@@ -370,6 +382,8 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                 $opts = self::parseOptions($match[2]);
 
                 if (isset($opts['columns'])) $num_columns = (int) $opts['columns'];
+
+                if (isset($opts['type'])) $image_type = self::normalizeType($opts['type'], $image_type);
 
                 if (!\is_null($catitem = $catModel->item))
                 {
