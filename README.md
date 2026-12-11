@@ -36,17 +36,24 @@ Give one or more category ids, separated by commas: `{joomgallerycat:3}` or `{jo
 
 Subcategories are **not** included by default: only the images that are directly in the given category are shown. Add `subcats=1` to include the images of all subcategories, at any depth.
 
+**Selection** (which images, in which order):
+
 | Option | Description |
 |---|---|
-| `columns` | Number of columns. |
 | `subcats` | `1` also shows the images of all subcategories. |
-| `top` | Only use the first X images of the sorted list. |
-| `shuffle` | `1` shuffles the images that are left after `top`. |
-| `limit` | Number of images to show (Y). Applied last. Without `limit` the number of the JoomGallery setting "number of images" is shown (all images when pagination is on). |
 | `sort` | Order of the images: `ordering` (order in JoomGallery), `title` (natural, so img2 comes before img10), `date` (image date), `created`, `id`, `hits`, `downloads` or `random`. Without `sort` the order of JoomGallery is kept. |
 | `dir` | `asc` (default) or `desc`. Use with `sort`. |
+| `top` | Only use the first X images of the sorted list. |
+| `shuffle` | `1` shuffles the images that are left after `top`. |
 
-The order is: `sort` and `dir`, then `top`, then `shuffle`, then `limit`.
+**Display** (how the selection is shown, always applied last):
+
+| Option | Description |
+|---|---|
+| `limit` | Maximum number of images to show (Y). Without `limit` the number of the JoomGallery setting "number of images" is shown (all images when pagination is on). |
+| `columns` | Number of columns. |
+
+The selection is made first (`subcats`, `sort` and `dir`, `top`, `shuffle`); `limit` and `columns` only affect the display afterwards.
 
 Examples:
 
