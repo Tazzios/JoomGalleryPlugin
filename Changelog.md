@@ -1,4 +1,4 @@
-Unreleased  
+V1.3.0 December 2026  
 New: Translations: German, French, Italian, Polish, Swedish and Persian  
 New: Category tag option type (thumbnail, detail, original or an own image type of JoomGallery)  
 Changed: Own image types of JoomGallery also work in the image tag; an unknown type gives detail  
