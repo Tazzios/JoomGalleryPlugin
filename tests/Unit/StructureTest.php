@@ -50,18 +50,18 @@ final class StructureTest extends TestCase
         $this->assertSame('PLG_CONTENT_JOOMGALLERY', (string) $manifest->name, 'the name is a language key, not a fixed text');
         $this->assertSame('PLG_CONTENT_JOOMGALLERY_DESC', (string) $manifest->description);
 
-        foreach (['en-GB', 'nl-NL'] as $tag) {
+        foreach (['en-GB' => 'Content - ', 'nl-NL' => 'Content - ', 'de-DE' => 'Inhalt - '] as $tag => $prefix) {
             $sys = $this->ini($tag, 'sys.ini');
             $this->assertArrayHasKey('PLG_CONTENT_JOOMGALLERY', $sys);
             $this->assertArrayHasKey('PLG_CONTENT_JOOMGALLERY_DESC', $sys);
-            $this->assertStringStartsWith('Content - ', $sys['PLG_CONTENT_JOOMGALLERY'], 'named like the other content plugins');
+            $this->assertStringStartsWith($prefix, $sys['PLG_CONTENT_JOOMGALLERY'], 'named like the other content plugins');
         }
     }
 
     public function testEveryLanguageFileInTheManifestExists(): void
     {
         $files = array_map('strval', $this->manifest()->xpath('languages/language'));
-        $this->assertCount(4, $files);
+        $this->assertCount(6, $files);
 
         foreach ($files as $file) {
             $this->assertFileExists(self::ROOT . '/' . $file);
@@ -85,8 +85,10 @@ final class StructureTest extends TestCase
             $this->assertArrayHasKey($key, $english, $key . ' is missing in en-GB');
         }
 
-        $this->assertSame(array_keys($english), array_keys($this->ini('nl-NL', 'ini')), 'nl-NL has the same keys as en-GB');
-        $this->assertSame(array_keys($this->ini('en-GB', 'sys.ini')), array_keys($this->ini('nl-NL', 'sys.ini')));
+        foreach (['nl-NL', 'de-DE'] as $tag) {
+            $this->assertSame(array_keys($english), array_keys($this->ini($tag, 'ini')), $tag . ' has the same keys as en-GB');
+            $this->assertSame(array_keys($this->ini('en-GB', 'sys.ini')), array_keys($this->ini($tag, 'sys.ini')));
+        }
     }
 
     public function testNoOldOrDeprecatedApi(): void

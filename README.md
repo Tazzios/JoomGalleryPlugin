@@ -80,3 +80,7 @@ See `Changelog.md` for the changes. PHP checks run in GitHub Actions (`.github/w
 ## License
 
 GNU General Public License version 3 or later.
+
+## Languages
+
+English (en-GB), Dutch (nl-NL) and German (de-DE).

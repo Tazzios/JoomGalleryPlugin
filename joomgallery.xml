@@ -20,6 +20,8 @@
         <language tag="en-GB">language/en-GB/plg_content_joomgallery.sys.ini</language>
         <language tag="nl-NL">language/nl-NL/plg_content_joomgallery.ini</language>
         <language tag="nl-NL">language/nl-NL/plg_content_joomgallery.sys.ini</language>
+        <language tag="de-DE">language/de-DE/plg_content_joomgallery.ini</language>
+        <language tag="de-DE">language/de-DE/plg_content_joomgallery.sys.ini</language>
     </languages>
     <changelogurl>https://raw.githubusercontent.com/Tazzios/JoomGalleryPlugin/main/changelog.xml</changelogurl>
     <updateservers>
