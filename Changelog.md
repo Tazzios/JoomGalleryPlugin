@@ -1,5 +1,5 @@
 Unreleased  
-New: German translation (de-DE)  
+New: Translations: German, French, Italian, Polish, Swedish and Persian  
 New: Category tag option type (thumbnail, detail, original or an own image type of JoomGallery)  
 Changed: Own image types of JoomGallery also work in the image tag; an unknown type gives detail  
 New: Image tag options width and height  

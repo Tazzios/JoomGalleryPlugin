@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 final class StructureTest extends TestCase
 {
     private const ROOT = __DIR__ . '/../..';
+    private const LANGUAGES = ['en-GB', 'nl-NL', 'de-DE', 'fr-FR', 'it-IT', 'pl-PL', 'sv-SE', 'fa-IR'];
     private const NAMESPACE = 'Joomgallery\Plugin\Content\Joomgallery';
 
     private function manifest(): \SimpleXMLElement
@@ -50,7 +51,7 @@ final class StructureTest extends TestCase
         $this->assertSame('PLG_CONTENT_JOOMGALLERY', (string) $manifest->name, 'the name is a language key, not a fixed text');
         $this->assertSame('PLG_CONTENT_JOOMGALLERY_DESC', (string) $manifest->description);
 
-        foreach (['en-GB' => 'Content - ', 'nl-NL' => 'Content - ', 'de-DE' => 'Inhalt - '] as $tag => $prefix) {
+        foreach (['en-GB' => 'Content - ', 'nl-NL' => 'Content - ', 'de-DE' => 'Inhalt - ', 'fr-FR' => 'Contenu - ', 'it-IT' => 'Contenuto - ', 'pl-PL' => 'Zawartość - ', 'sv-SE' => 'Innehåll - ', 'fa-IR' => 'محتوا - '] as $tag => $prefix) {
             $sys = $this->ini($tag, 'sys.ini');
             $this->assertArrayHasKey('PLG_CONTENT_JOOMGALLERY', $sys);
             $this->assertArrayHasKey('PLG_CONTENT_JOOMGALLERY_DESC', $sys);
@@ -61,7 +62,7 @@ final class StructureTest extends TestCase
     public function testEveryLanguageFileInTheManifestExists(): void
     {
         $files = array_map('strval', $this->manifest()->xpath('languages/language'));
-        $this->assertCount(6, $files);
+        $this->assertCount(2 * \count(self::LANGUAGES), $files);
 
         foreach ($files as $file) {
             $this->assertFileExists(self::ROOT . '/' . $file);
@@ -85,7 +86,7 @@ final class StructureTest extends TestCase
             $this->assertArrayHasKey($key, $english, $key . ' is missing in en-GB');
         }
 
-        foreach (['nl-NL', 'de-DE'] as $tag) {
+        foreach (array_diff(self::LANGUAGES, ['en-GB']) as $tag) {
             $this->assertSame(array_keys($english), array_keys($this->ini($tag, 'ini')), $tag . ' has the same keys as en-GB');
             $this->assertSame(array_keys($this->ini('en-GB', 'sys.ini')), array_keys($this->ini($tag, 'sys.ini')));
         }

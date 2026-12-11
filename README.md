@@ -83,4 +83,4 @@ GNU General Public License version 3 or later.
 
 ## Languages
 
-English (en-GB), Dutch (nl-NL) and German (de-DE).
+English, Dutch, German, French, Italian, Polish, Swedish and Persian (en-GB, nl-NL, de-DE, fr-FR, it-IT, pl-PL, sv-SE, fa-IR).
