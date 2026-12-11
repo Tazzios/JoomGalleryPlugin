@@ -224,7 +224,7 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                     $output = "<figure class=\"figure $figclass\">\n";
 
                     if ($linked) $output .= '<a href="'.JoomHelper::getViewRoute('image', $match[1]).'">';
-                    $output .= '<img src="'.$imageurl.'" class="figure-img img-fluid rounded" alt="'.$image->title.'">'."\n";
+                    $output .= '<img src="'.$imageurl.'" class="figure-img img-fluid rounded"'.self::sizeStyle($opts).' alt="'.htmlspecialchars((string) $image->title, ENT_QUOTES).'">'."\n";
 
                     if ($linked) $output .= '</a>';
 
@@ -239,6 +239,27 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                 $text = str_replace($match[0], $output, $text);
             }
         }
+    }
+
+    /**
+     * Size of an image from the width and height options, as a style attribute.
+     * A plain number is pixels; px, %, em, rem, vw and vh are accepted too. Anything else is ignored.
+     */
+    public static function sizeStyle(array $opts): string
+    {
+        $css = [];
+
+        foreach (['width', 'height'] as $key) {
+            if (isset($opts[$key]) && preg_match('/^(\d+(?:\.\d+)?)(px|%|em|rem|vw|vh)?$/i', $opts[$key], $m)) {
+                $css[] = $key . ':' . $m[1] . (strtolower($m[2] ?? '') ?: 'px');
+            }
+        }
+
+        if (\count($css) === 2) {
+            $css[] = 'object-fit:cover';
+        }
+
+        return $css ? ' style="' . implode(';', $css) . '"' : '';
     }
 
     /**

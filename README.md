@@ -28,6 +28,7 @@ Options are written after the id. Separate them with spaces or with the pipe sym
 | `align` | `left`, `right`, `center` | Alignment of the image. |
 | `float` | `0`, `1` | With `1` (default) the text flows around the image (only with `left` and `right`). |
 | `linked` | `0`, `1` | With `1` (default) the image links to the JoomGallery image page. `nolink` does the same as `linked=0`. |
+| `width`, `height` | | Size of the image on the page. A number is pixels; `px`, `%`, `em`, `rem`, `vw` and `vh` also work (`width=300`, `width=50%`). With both, the image is cropped to fit (`object-fit: cover`). `type` still decides which file is loaded, so use `type=detail` or `original` for large sizes. |
 | `caption` | no value | Shows the title of the image below it. |
 
 ### Category options

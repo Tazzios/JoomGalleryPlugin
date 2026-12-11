@@ -1,4 +1,6 @@
 Unreleased  
+New: Image tag options width and height  
+Fixed: Image titles are escaped in the alt text  
 New: Several categories in one tag, {joomgallerycat:3,5,7}  
 New: Option subcats=1 includes the images of all subcategories  
 Fixed: sort, top and limit now work on all images of the category, not only on the first page that JoomGallery loads  

@@ -225,6 +225,33 @@ final class TagsTest extends TestCase
         }
     }
 
+    public static function sizeProvider(): array
+    {
+        return [
+            'none'              => [[], ''],
+            'width in pixels'   => [['width' => '300'], ' style="width:300px"'],
+            'height with unit'  => [['height' => '20em'], ' style="height:20em"'],
+            'percentage'        => [['width' => '50%'], ' style="width:50%"'],
+            'both'              => [['width' => '300', 'height' => '200'], ' style="width:300px;height:200px;object-fit:cover"'],
+            'decimal and caps'  => [['width' => '12.5REM'], ' style="width:12.5rem"'],
+            'rubbish is ignored' => [['width' => 'abc', 'height' => '1;color:red'], ''],
+            'no injection'      => [['width' => '1px" onload="x'], ''],
+        ];
+    }
+
+    #[DataProvider('sizeProvider')]
+    public function testSizeStyle(array $opts, string $expected): void
+    {
+        $this->assertSame($expected, JoomGalleryPlugin::sizeStyle($opts));
+    }
+
+    public function testImageWidthAndHeight(): void
+    {
+        $out = $this->render('{joomgallery:1 type=thumbnail width=300 height=200}');
+        $this->assertStringContainsString('style="width:300px;height:200px;object-fit:cover"', $out);
+        $this->assertStringNotContainsString('style=', $this->render('{joomgallery:1}'));
+    }
+
     public function testParseIds(): void
     {
         $this->assertSame([3], JoomGalleryPlugin::parseIds('3'));
