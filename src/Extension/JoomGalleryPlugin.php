@@ -348,12 +348,16 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                 $app = \Joomla\CMS\Factory::getApplication();
                 $joomgallery = $app->bootComponent('com_joomgallery')->getMVCFactory();
 
-                $catModel = $joomgallery->createModel('Category', 'site');
-
                 $catids = self::parseIds($match[1]);
                 $catid  = $catids[0];
+
+                // The category model reads the request id (here: the article id), so point it to the category.
+                $oldId = $app->input->getInt('id');
+                $app->input->set('id', $catid);
+                $catModel = $joomgallery->createModel('Category', 'site');
                 $catModel->getItem($catid);
                 $catModel->component->createConfig('com_joomgallery.category', $catid, true);
+                $app->input->set('id', $oldId);
                 $configs = $catModel->component->getConfig();
                 // Subcategory params
                 $subcategory_class          = $configs->get('jg_category_view_subcategory_class', 'masonry', 'STRING');
@@ -509,10 +513,19 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
         $legacy_tags = 0;
 
         if ($this->params->get('accept_legacy_tags')) $legacy_tags = 1;
-        $this->renderImages($article->text, $legacy_tags);
-        $this->renderCat($article->text, $legacy_tags);
-        $this->renderTitles($article->text, $legacy_tags);
-        $this->renderLinks($article->text, $legacy_tags);
+        // JoomGallery models read the request id (here: the article id) as their own id, so hide it while rendering.
+        $oldId = $app->input->get('id');
+        $app->input->set('id', null);
+
+        try {
+            $this->renderImages($article->text, $legacy_tags);
+            $this->renderCat($article->text, $legacy_tags);
+            $this->renderTitles($article->text, $legacy_tags);
+            $this->renderLinks($article->text, $legacy_tags);
+        }
+        finally {
+            $app->input->set('id', $oldId);
+        }
     }
 }
 ?>

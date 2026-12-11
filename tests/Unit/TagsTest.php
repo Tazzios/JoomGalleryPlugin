@@ -260,6 +260,25 @@ final class TagsTest extends TestCase
         $this->assertSame('detail', JoomGalleryPlugin::normalizeType('rubbish', 'detail'));
     }
 
+    public function testRequestIdIsHiddenWhileRenderingAndRestoredAfterwards(): void
+    {
+        // On an article page the request id is the article id, which JoomGallery would take as its own id
+        Factory::$application->input->set('id', 26);
+        $this->render('{joomgallery:1}');
+
+        $this->assertNull(\Joomgallery\Component\Joomgallery\Administrator\Helper\JoomHelper::$seenRequestId);
+        $this->assertSame(26, Factory::$application->input->get('id'));
+    }
+
+    public function testRequestIdIsRestoredAfterAnError(): void
+    {
+        Factory::$application->input->set('id', 26);
+        ComponentHelper::$enabled = false;
+        $this->render('{joomgallery:1}');
+
+        $this->assertSame(26, Factory::$application->input->get('id'));
+    }
+
     public function testParseIds(): void
     {
         $this->assertSame([3], JoomGalleryPlugin::parseIds('3'));
