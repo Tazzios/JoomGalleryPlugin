@@ -1,4 +1,5 @@
 Unreleased  
+Fixed: Category tags in articles gave "Configuration Set not properly loaded" because JoomGallery took the article id as its own; the request id is hidden while tags are rendered  
 New: German translation (de-DE)  
 New: Category tag option type (thumbnail, detail, original)  
 New: Image tag options width and height  
