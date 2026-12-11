@@ -447,7 +447,6 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                     $this->wa->useScript('com_joomgallery.joomgrid');
                     $this->wa->addInlineScript($iniJS, ['position' => 'after'], [], ['com_joomgallery.joomgrid']);
 
-                    $children = $catModel->getChildren($catid);
                     $imgsData = ['id' => '1-'.(int) $catitem->id, 'layout' => $category_class, 'items' => $catimages, 'num_columns' => (int) $num_columns,
                       'caption_align' => $caption_align, 'image_class' => $image_class, 'image_type' => $image_type, 'lightbox_type' => $lightbox_image, 'image_link' => $image_link,
                       'image_title' => (bool) $show_title, 'title_link' => $title_link, 'image_desc' => (bool) $show_description, 'image_date' => (bool) $show_imgdate,
